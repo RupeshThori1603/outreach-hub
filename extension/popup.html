@@ -4,28 +4,139 @@
   <meta charset="utf-8" />
   <title>OutreachHub</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; width: 340px; margin: 0; padding: 12px; color: #0f172a; background: #f8fafc; }
-    h1 { font-size: 15px; margin: 0 0 8px; }
-    label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin: 8px 0 3px; }
-    input, textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #fff; }
-    button { width: 100%; margin-top: 8px; padding: 8px; border: 0; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; background: #0f172a; color: #fff; }
+    body {
+      width: 350px;
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    h1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 15px;
+      margin: 0 0 8px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+    .dot.on { background: #10b981; }
+    .dot.off { background: #ef4444; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      margin: 8px 0 3px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #fff;
+    }
+    button {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px;
+      border: 0;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #0f172a;
+      color: #fff;
+    }
     button.secondary { background: #e2e8f0; color: #0f172a; }
     button.confirm { background: #059669; }
+    button.danger { background: #b91c1c; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .row { display: flex; gap: 6px; }
     .row button { flex: 1; }
-    #status { margin-top: 8px; font-size: 12px; color: #334155; white-space: pre-wrap; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-top: 10px; }
+    #log { margin-top: 8px; font-size: 12px; color: #334155; white-space: pre-wrap; }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .statline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .statline:first-child { margin-top: 0; }
+    .k { color: #64748b; }
+    .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+    .pace { color: #475569; }
+    .pace.ready { color: #047857; font-weight: 600; }
+    .paused {
+      display: none;
+      margin-top: 8px;
+      padding: 7px 8px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      border-radius: 6px;
+      color: #b91c1c;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .hint { margin-top: 6px; font-size: 11px; color: #94a3b8; }
+    .note { font-size: 11px; color: #64748b; margin-top: 6px; line-height: 1.4; }
   </style>
 </head>
 <body>
-  <h1>OutreachHub (Assisted Manual)</h1>
+  <h1>
+    OutreachHub
+    <span><span class="dot" id="connDot" title="Connection"></span> <span class="badge" id="platformBadge">—</span></span>
+  </h1>
+
   <div class="card">
     <label for="apiUrl">API URL</label>
-    <input id="apiUrl" type="text" value="http://localhost:8001" />
+    <input id="apiUrl" type="text" value="http://localhost:8000" />
     <label for="token">API Token (from Settings)</label>
     <input id="token" type="password" placeholder="Paste API token" />
     <button id="saveBtn" class="secondary">Save &amp; Test Connection</button>
+    <div class="hint" id="connHint">Not connected yet.</div>
+  </div>
+
+  <div class="card" id="statusCard">
+    <div class="statline">
+      <span class="k">Used today</span>
+      <span class="v" id="capValue">— / —</span>
+    </div>
+    <div class="statline">
+      <span class="k">Human pace</span>
+      <span class="pace" id="paceValue">—</span>
+    </div>
+    <div class="paused" id="pausedBox"></div>
+    <div class="note">
+      20 seconds between fills, daily cap per platform. This helper never clicks Send.
+    </div>
   </div>
 
   <div class="card">
@@ -34,9 +145,14 @@
       <button id="fillBtn" class="secondary">Fill Approved Draft</button>
       <button id="confirmBtn" class="confirm" disabled>Confirm Sent</button>
     </div>
+    <button id="warnBtn" class="danger">Report Captcha / Restriction</button>
+    <div class="note">
+      Captcha or a restriction notice? Press this to pause this platform for 24 hours.
+    </div>
   </div>
 
-  <div id="status"></div>
+  <div id="log"></div>
+
   <script src="popup.js"></script>
 </body>
 </html>

@@ -19,7 +19,12 @@ from ..models import Draft, ExtensionAction, Lead, Setting, utcnow
 from ..services import sending, warmup
 from ..services.leads import upsert_lead
 
-router = APIRouter(prefix="/api/extension", tags=["extension"])
+router = APIRouter(
+    prefix="/api/extension",
+    tags=["extension"],
+    # Every extension call must present the API token (session cookie or Bearer).
+    dependencies=[Depends(get_current_user)],
+)
 
 MIN_FILL_INTERVAL_SECONDS = 20
 
