@@ -26,11 +26,12 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Upload,
   UserCheck,
   X,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import type { Lead, LeadDetail, LeadHistory, LeadsPageData } from "@/lib/types";
+import type { ImportResult, Lead, LeadDetail, LeadHistory, LeadsPageData } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +44,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -218,6 +220,51 @@ export default function LeadsPage() {
       setActionFeedback("Dedupe run failed.");
     } finally {
       setBusyAction(false);
+    }
+  }
+
+  // Manual import modal
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [importMode, setImportMode] = React.useState<"text" | "csv">("text");
+  const [importText, setImportText] = React.useState("");
+  const [importCsv, setImportCsv] = React.useState("");
+  const [importFileName, setImportFileName] = React.useState("");
+  const [importBusy, setImportBusy] = React.useState(false);
+  const [importResult, setImportResult] = React.useState<ImportResult | null>(null);
+  const [importError, setImportError] = React.useState<string | null>(null);
+
+  function closeImport() {
+    setImportOpen(false);
+    setImportText("");
+    setImportCsv("");
+    setImportFileName("");
+    setImportResult(null);
+    setImportError(null);
+  }
+
+  async function handleImport() {
+    if (importMode === "text" && !importText.trim()) return;
+    if (importMode === "csv" && !importCsv.trim()) return;
+    setImportBusy(true);
+    setImportError(null);
+    setImportResult(null);
+    try {
+      const res =
+        importMode === "text"
+          ? await api<ImportResult>("/api/import/text", {
+              method: "POST",
+              body: { text: importText, source: "manual", default_remote: true },
+            })
+          : await api<ImportResult>("/api/import/csv", {
+              method: "POST",
+              body: { csv: importCsv, source: "manual" },
+            });
+      setImportResult(res);
+      fetchLeads();
+    } catch (err) {
+      setImportError(err instanceof ApiError ? err.message : "Import failed.");
+    } finally {
+      setImportBusy(false);
     }
   }
 
@@ -443,6 +490,9 @@ export default function LeadsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+            <Upload className="h-4 w-4" /> Import
+          </Button>
           <Button variant="outline" size="sm" onClick={handleDedupe} disabled={busyAction}>
             <Layers className="h-4 w-4" /> Run dedupe
           </Button>
@@ -940,6 +990,126 @@ export default function LeadsPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Manual Import Modal */}
+      <Dialog
+        open={importOpen}
+        onOpenChange={(open) => (open ? setImportOpen(true) : closeImport())}
+      >
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Manual Import</DialogTitle>
+            <DialogDescription>
+              Paste leads as text or upload a CSV. Duplicates and suppressed contacts are
+              skipped automatically.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Tabs
+            value={importMode}
+            onValueChange={(v) => {
+              setImportMode(v as "text" | "csv");
+              setImportResult(null);
+              setImportError(null);
+            }}
+          >
+            <TabsList className="w-full justify-start">
+              <TabsTrigger value="text">Paste text</TabsTrigger>
+              <TabsTrigger value="csv">CSV upload</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="text" className="space-y-2">
+              <Textarea
+                rows={10}
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder={
+                  "Senior AI Engineer | Acme Labs | https://jobs.lever.co/acme/1234\n" +
+                  "https://remoteok.com/remote/98765\n" +
+                  "Or paste a full job posting as one block of text"
+                }
+                className="font-mono text-xs"
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                One lead per line. Supported formats: a bare URL,{" "}
+                <span className="font-mono">Title | Company | URL</span>, or raw posting text.
+                Lines starting with <span className="font-mono">#</span> are ignored.
+              </p>
+            </TabsContent>
+
+            <TabsContent value="csv" className="space-y-3">
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setImportCsv(await file.text());
+                  setImportFileName(`${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`);
+                  setImportResult(null);
+                  setImportError(null);
+                }}
+                className="block w-full rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-6 text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-200 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 dark:file:bg-slate-800 dark:file:text-slate-200"
+              />
+              {importFileName && (
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Loaded {importFileName}
+                </p>
+              )}
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Header row required. Recognised columns:{" "}
+                <span className="font-mono">
+                  title, company, url, location, email, name, description, source, remote, type
+                </span>
+                .
+              </p>
+            </TabsContent>
+          </Tabs>
+
+          {importError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+              {importError}
+            </div>
+          )}
+
+          {importResult && (
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span className="font-semibold">
+                {importResult.created} created, {importResult.duplicates} duplicates,{" "}
+                {importResult.suppressed} suppressed
+                {typeof importResult.failed === "number" && importResult.failed > 0
+                  ? `, ${importResult.failed} unparseable`
+                  : ""}
+                .
+              </span>
+              {importResult.results && importResult.results.length > 0 && (
+                <ul className="mt-1.5 space-y-0.5 text-xs text-emerald-700/90 dark:text-emerald-400/90">
+                  {importResult.results.slice(0, 5).map((r, i) => (
+                    <li key={i} className="truncate">
+                      <span className="font-medium uppercase">{r.outcome}</span> — {r.line}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="outline" onClick={closeImport}>
+              Close
+            </Button>
+            <Button
+              onClick={handleImport}
+              disabled={
+                importBusy ||
+                (importMode === "text" ? !importText.trim() : !importCsv.trim())
+              }
+            >
+              {importBusy ? "Importing…" : importMode === "text" ? "Import leads" : "Import CSV"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Tailor Resume to JD Modal */}
       <Dialog open={tailorOpen} onOpenChange={setTailorOpen}>

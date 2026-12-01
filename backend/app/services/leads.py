@@ -84,15 +84,23 @@ def upsert_lead(
         payload["source"] = source
     payload.setdefault("source", "manual")
 
-    uhash = url_hash(payload.get("url", ""))
+    raw_url = str(payload.get("url") or "").strip()
+    uhash = url_hash(raw_url) if raw_url else ""
     dkey = dedupe_key(
         payload.get("company", ""), payload.get("title", ""), payload.get("url", "")
     )
 
+    existing: Lead | None = None
     if uhash:
         existing = db.query(Lead).filter(Lead.url_hash == uhash).first()
-        if existing is not None:
-            return existing, "duplicate"
+    elif (payload.get("company") or payload.get("title")) and dkey:
+        # URL-less leads (manual raw text) would all share the hash of an empty
+        # URL, so dedupe them on company|title instead.
+        existing = (
+            db.query(Lead).filter(Lead.url == "", Lead.dedupe_key == dkey).first()
+        )
+    if existing is not None:
+        return existing, "duplicate"
 
     if is_suppressed(db, payload) is not None:
         return None, "suppressed"

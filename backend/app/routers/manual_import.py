@@ -33,6 +33,15 @@ def _clean(value: str | None) -> str:
     return (value or "").strip()
 
 
+def _short_title(text: str, limit: int = 80) -> str:
+    """Compact one-line title for raw posting text (full text stays in description)."""
+    flat = " ".join(text.split())
+    if len(flat) <= limit:
+        return flat
+    cut = flat[:limit].rsplit(" ", 1)[0]
+    return (cut or flat[:limit]) + "…"
+
+
 @router.post("/text")
 def import_text(body: TextImportIn, db: Session = Depends(get_db)) -> dict:
     """Supports: bare URLs, 'Title | Company | URL', 'Title, Company, URL'."""
@@ -61,7 +70,7 @@ def import_text(body: TextImportIn, db: Session = Depends(get_db)) -> dict:
             db,
             {
                 "source": body.source,
-                "title": (title or line)[:255],
+                "title": (title or _short_title(line))[:255],
                 "company": company,
                 "url": url,
                 "description": line[:4000],

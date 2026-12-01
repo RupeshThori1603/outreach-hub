@@ -124,6 +124,63 @@ export type LeadsPageData = {
   };
 };
 
+export type ImportResult = {
+  created: number;
+  duplicates: number;
+  suppressed: number;
+  failed?: number;
+  results?: Array<{ line: string; outcome: string; lead_id: number | null }>;
+};
+
+export type DashboardData = {
+  date: string;
+  counts: {
+    collected: number;
+    qualified: number;
+    drafted: number;
+    sent_email: number;
+    sent_platform: number;
+    sent: number;
+    replied: number;
+  };
+  targets: {
+    collected: number;
+    qualified: number;
+    drafts: number;
+    sent: number;
+  };
+  funnel: Array<{ label: string; value: number }>;
+  reply_rate_by_source: Array<{
+    source: string;
+    sent: number;
+    replies: number;
+    reply_rate: number;
+  }>;
+  followups_due: number;
+  warmup: {
+    day: number;
+    cap: number;
+    used: number;
+    remaining: number;
+    paused: boolean;
+    pause_reason: string;
+    bounce_rate: number;
+    window_open: boolean;
+    next_send_at: string | null;
+    first_send_at: string | null;
+  };
+  platform_warmup: Record<
+    string,
+    { cap: number; used: number; remaining: number }
+  >;
+  review_queue: { pending: number; needs_manual: number };
+  llm: {
+    calls_today: number;
+    spend_today_usd: number;
+    fallback_calls: number;
+  };
+};
+
 export type LeadHistory = {
   drafts: Array<{
     id: number;
