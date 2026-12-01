@@ -29,11 +29,14 @@ class SearchDorkCollector(BaseCollector):
             'site:jobs.ashbyhq.com ("Software Engineer" OR "Backend" OR "Full Stack") ("Bengaluru" OR "Bangalore" OR "Hyderabad" OR "Pune" OR "India")',
             'site:jobs.smartrecruiters.com ("Software Engineer" OR "Backend" OR "Full Stack") ("India" OR "Bengaluru" OR "Hyderabad")',
             '("Razorpay" OR "Swiggy" OR "Zomato" OR "PhonePe" OR "CRED" OR "Meesho" OR "Groww" OR "Postman") ("Software Engineer" OR "SDE-1" OR "Backend" OR "Full Stack") ("Bengaluru" OR "Bangalore" OR "Gurgaon" OR "India")',
+            '(site:boards.greenhouse.io OR site:jobs.lever.co OR site:jobs.ashbyhq.com) ("SDE-1" OR "SDE 1" OR "Graduate" OR "Junior" OR "Associate Software Engineer") ("India" OR "Bengaluru" OR "Hyderabad" OR "Pune" OR "Gurgaon")',
+            '(site:careers.google.com/jobs/results OR site:amazon.jobs/en/jobs OR site:careers.microsoft.com) ("University" OR "Graduate" OR "SDE I" OR "SDE-1" OR "Software Engineer I") "India"',
         ],
         "keywords": [
             "sde", "software engineer", "backend", "full stack", "fullstack", "developer",
             "angular", "next.js", "typescript", "javascript", "c#", ".net", "java", "node.js", "fastapi",
         ],
+        "pages": 3,
         "tbs": "qdr:m",  # past month for Google Search index
         "freshness": "pm",
         "max_age_days": 30,
@@ -57,10 +60,11 @@ class SearchDorkCollector(BaseCollector):
         queries = [str(q).strip() for q in (ctx.config.get("queries") or []) if str(q).strip()]
         freshness = str(ctx.config.get("freshness") or "pm")
         tbs = str(ctx.config.get("tbs") or "qdr:m")
+        pages = max(1, min(int(ctx.config.get("pages", 3)), 5))
 
         # Prefer Serper (true Google Search index) first
         if serper_key:
-            return self._fetch_serper(serper_key, queries, tbs=tbs, transport=ctx.transport)
+            return self._fetch_serper(serper_key, queries, tbs=tbs, pages=pages, transport=ctx.transport)
         if tavily_key:
             return self._fetch_tavily(tavily_key, queries, transport=ctx.transport)
         if brave_key:
@@ -68,29 +72,33 @@ class SearchDorkCollector(BaseCollector):
         return self._fetch_serpapi(serp_key, queries, tbs=tbs, transport=ctx.transport)
 
     def _fetch_serper(
-        self, api_key: str, queries: list[str], *, tbs: str = "qdr:m", transport=None
+        self, api_key: str, queries: list[str], *, tbs: str = "qdr:m", pages: int = 3, transport=None
     ) -> list[NormalizedLead]:
         leads: list[NormalizedLead] = []
         headers = {"X-API-KEY": api_key, "Content-Type": "application/json"}
         with httpx.Client(timeout=12.0, headers=headers, transport=transport) as client:
             for q in queries:
-                try:
-                    resp = client.post(
-                        "https://google.serper.dev/search",
-                        json={"q": q, "num": 10, "gl": "in", "tbs": tbs},
-                    )
-                    resp.raise_for_status()
-                    data = resp.json()
-                    for row in (data.get("organic") or []):
-                        lead = self._to_lead(
-                            title=strip_html(str(row.get("title") or "")),
-                            url=str(row.get("link") or ""),
-                            desc=strip_html(str(row.get("snippet") or "")),
+                for page in range(1, pages + 1):
+                    try:
+                        resp = client.post(
+                            "https://google.serper.dev/search",
+                            json={"q": q, "num": 10, "page": page, "gl": "in", "tbs": tbs},
                         )
-                        if lead:
-                            leads.append(lead)
-                except Exception:
-                    continue
+                        resp.raise_for_status()
+                        data = resp.json()
+                        organic = data.get("organic") or []
+                        for row in organic:
+                            lead = self._to_lead(
+                                title=strip_html(str(row.get("title") or "")),
+                                url=str(row.get("link") or ""),
+                                desc=strip_html(str(row.get("snippet") or "")),
+                            )
+                            if lead:
+                                leads.append(lead)
+                        if len(organic) < 10:
+                            break
+                    except Exception:
+                        break
         return leads
 
     def _fetch_tavily(self, api_key: str, queries: list[str], *, transport=None) -> list[NormalizedLead]:
