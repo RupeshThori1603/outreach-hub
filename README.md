@@ -6,21 +6,24 @@
 
 ## Key Features
 
+- **Local Auth with Sign In / Sign Up (`/login`)**: Switch between Sign In and Sign Up, with session cookies and scoped Bearer API tokens for the browser extension.
 - **Resume Parsing & Auto-Sync (`/profile`)**: Upload a `.pdf`, `.txt`, or `.md` resume to extract skills and bio, and automatically sync search keywords across all collectors.
-- **Multi-Source Job Discovery (`/sources`)**:
-  - **Company Careers (ATS)**: Concurrent scanning across **Greenhouse**, **Lever**, **Ashby**, **SmartRecruiters**, **Workable**, and **Amazon Jobs**.
-  - **Company Career Search (`search_dork`)**: Searches directly across custom company career portals (`careers.google.com`, `amazon.jobs`, `careers.microsoft.com`, `flipkartcareers.com`, etc.) using **Serper.dev**, **Tavily**, **Brave Search**, or **SerpAPI**.
-  - **Remote & Tech Boards**: Hacker News (`Who is hiring`), RemoteOK, We Work Remotely, Remotive, Himalayas, Jobicy, Arbeitnow, and GitHub.
-  - Built-in filters for recency, location, experience level (0–2 YOE), student-only exclusions, and pay-to-apply/aggregator domain blocking.
-- **Resume-Matched Scoring & Tailor Resume to JD (`/leads`)**:
-  - Scores every collected role against your uploaded resume skills and experience bracket.
+- **Multi-Source Job Discovery & `Run all` (`/sources`)**:
+  - **One-Click `Run all`**: Run every enabled source at once (`POST /api/sources/run-all`) with isolated per-source error handling, deduplication, and scoring.
+  - **Company Careers (ATS)**: Concurrent scanning across 210+ companies on **Greenhouse**, **Lever**, **Ashby**, **SmartRecruiters**, **Workable**, and **Amazon Jobs** (supporting India & Worldwide/Work-from-Anywhere roles).
+  - **Company Career Search (`search_dork`)**: Searches across 250+ company career portals (including Workday, Eightfold, Oracle Cloud, and custom career sites) using **Serper.dev**, **Tavily**, **Brave Search**, or **SerpAPI**.
+  - **LinkedIn & Naukri Search (`linkedin`, `naukri`)**: Public search-indexed LinkedIn jobs/hiring posts and Naukri listings focused on 39 enterprise companies (PayPal, Goldman Sachs, JPMorgan, Morgan Stanley, Ericsson, Cisco, Nvidia, etc.) plus broad India/Remote queries.
+  - **Remote & Tech Boards**: Hacker News (`Who is hiring`), RemoteOK, We Work Remotely, Remotive, Himalayas, Jobicy, Arbeitnow, GitHub, Working Nomads, YC, Reddit, Lobsters, and DEV.
+  - **Eligibility Filters**: Built-in filters for recency, India/worldwide remote eligibility (rejecting US/EU/UK-only locks), 0–1 YOE entry-level focus (excluding `2+` YOE and senior/lead titles, including `Associate Software Engineer` and `Trainee` roles), student-only exclusions, and aggregator domain blocking.
+- **Resume-Matched Scoring, Manual Import & Tailor Resume to JD (`/leads`)**:
+  - Scores every collected role against your uploaded resume skills and experience bracket, and supports bulk CSV / raw-text lead import.
   - **Tailor** button on every job runs a 4-part ATS & Interview analysis (Recruiter Match Score + Top 5 Missing Keywords + Google XYZ Rewrite + ATS Audit + 3 Hardest Technical Q&As) using **Gemini**, **Groq**, **OpenAI**, or **Anthropic** (with a deterministic fallback).
 - **Review Queue & Gmail OAuth (`/review`, `/settings`)**:
   - Approve, edit, skip, regenerate, or opt-out drafts one by one (`A`, `E`, `S`, `R`, `N`) with warm-up limits, send windows, and suppression list enforcement.
 - **Tracker, Analytics & In-App Manual (`/tracker`, `/analytics`, `/help`)**:
-  - 7-stage Kanban board (`Drafted` → `Sent` → `Replied` → `Call` → `Trial Task` → `Won` → `Closed`) with Gmail reply detection, source/channel analytics, and searchable manual.
+  - 7-stage Kanban board (`Drafted` → `Sent` → `Replied` → `Call` → `Trial Task` → `Won` → `Closed`) with Gmail reply detection, live dashboard stats, source/channel analytics, and searchable manual.
 - **Browser Extension (`extension/`, Manifest V3)**:
-  - Assisted manual mode for Chrome/Brave: capture any job or post you open yourself (`Send Page to OutreachHub`) and fill approved drafts into message boxes you send yourself.
+  - Assisted manual mode for Chrome/Brave across LinkedIn, Naukri, X, and Wellfound: token-authenticated page capture (`Send Page to OutreachHub`), 20-second human pacing, 24-hour warning pauses, and draft filling you send yourself.
 
 ---
 
