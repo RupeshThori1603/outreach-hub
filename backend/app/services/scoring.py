@@ -42,7 +42,9 @@ TARGET_YOE_PATTERNS = [
 SENIOR_TITLE_WORDS = ("senior", "sr.", "sr ", "staff", "principal", "lead", "architect", "director", "head of", "vp", "manager")
 
 SENIOR_TITLE_RE = re.compile(
-    r"\b(senior|sr\.?|staff|principal|lead|architect|director|head\s+of|vp|vice\s+president|manager)\b",
+    r"\b(senior|sr\.?|staff|principal|lead|architect|director|head\s+of|vp|vice\s+president|manager|"
+    r"intermediate|mid[\s-]?level|ii|iii|iv|l[4-9]|level\s*[2-9]|"
+    r"(?:sde|swe|engineer|developer)\s*[-–]?\s*(?:ii|iii|iv|v|[2-9]))\b",
     re.I,
 )
 

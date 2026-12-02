@@ -51,6 +51,16 @@ class RunOut(BaseModel):
     run_id: int | None = None
 
 
+class RunAllOut(BaseModel):
+    sources_run: int
+    found: int = 0
+    new: int = 0
+    duplicates: int = 0
+    suppressed: int = 0
+    errors: int = 0
+    results: list[RunOut] = []
+
+
 class RunRecordOut(BaseModel):
     id: int
     collector_key: str
@@ -104,6 +114,64 @@ def patch_source(key: str, body: SourcePatch, db: Session = Depends(get_db)) -> 
     db.commit()
     db.refresh(row)
     return _row_out(row)
+
+
+@router.post("/run-all", response_model=RunAllOut)
+def run_all_enabled(db: Session = Depends(get_db)) -> RunAllOut:
+    """Run every enabled collector sequentially and score/dedupe new leads."""
+    collector_runner.sync_registry(db)
+    enabled_rows = (
+        db.query(Collector)
+        .filter(Collector.enabled.is_(True))
+        .order_by(Collector.key)
+        .all()
+    )
+    results: list[RunOut] = []
+    total_found = 0
+    total_new = 0
+    total_dupes = 0
+    total_suppressed = 0
+    total_errors = 0
+
+    for row in enabled_rows:
+        if row.key not in REGISTRY:
+            continue
+        res = collector_runner.run_collector(db, row.key, force=True)
+        total_found += res.found
+        total_new += res.new
+        total_dupes += res.duplicates
+        total_suppressed += res.suppressed
+        if res.status == "error":
+            total_errors += 1
+        results.append(
+            RunOut(
+                key=res.key,
+                status=res.status,
+                found=res.found,
+                new=res.new,
+                duplicates=res.duplicates,
+                suppressed=res.suppressed,
+                error=res.error,
+                duration_ms=res.duration_ms,
+                run_id=res.run_id,
+            )
+        )
+
+    if total_new > 0:
+        from ..services import dedupe, scoring
+
+        dedupe.run_dedupe(db)
+        scoring.score_new_leads(db)
+
+    return RunAllOut(
+        sources_run=len(results),
+        found=total_found,
+        new=total_new,
+        duplicates=total_dupes,
+        suppressed=total_suppressed,
+        errors=total_errors,
+        results=results,
+    )
 
 
 @router.post("/{key}/run", response_model=RunOut)

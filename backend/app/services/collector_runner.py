@@ -34,17 +34,65 @@ def _is_blocked_aggregator(url: str, company: str) -> bool:
     return any(d in u for d in BLOCKED_AGGREGATOR_DOMAINS) or any(n in c for n in BLOCKED_AGGREGATOR_NAMES)
 
 
-INDIA_OR_REMOTE_RE = re.compile(
+INDIA_LOC_RE = re.compile(
     r"\b(india|bengaluru|bangalore|hyderabad|pune|gurgaon|gurugram|noida|delhi|ncr|"
-    r"mumbai|chennai|kolkata|ahmedabad|remote|anywhere|work\s*from\s*home|wfh|worldwide|global)\b",
+    r"mumbai|chennai|kolkata|ahmedabad)\b",
     re.I,
 )
+WORLDWIDE_REMOTE_RE = re.compile(
+    r"\b(worldwide|anywhere|work\s*from\s*anywhere|wfa|global|fully\s*distributed)\b",
+    re.I,
+)
+NON_INDIA_LOCATION_RE = re.compile(
+    r"\b(us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|united\s+kingdom|"
+    r"eu|europe|emea|latam|south\s+america|germany|france|spain|netherlands|"
+    r"australia|new\s+zealand|brazil|mexico|singapore|ireland|poland|sweden|"
+    r"switzerland|pst|est|cst|mst|cet)\b",
+    re.I,
+)
+RESTRICTED_REMOTE_TEXT_RE = re.compile(
+    r"\b(?:"
+    r"(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|united\s+kingdom|eu|europe|emea|latam|australia)\s+"
+    r"(?:only|residents?\s+only|citizens?\s+only|based\s+only)"
+    r"|must\s+(?:be\s+)?(?:located|reside|live|based)\s+in\s+(?:the\s+)?"
+    r"(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|europe|eu|emea|latam|australia)"
+    r"|authorized\s+to\s+work\s+in\s+(?:the\s+)?(?:us|u\.s\.|usa|united\s+states|uk|canada|eu|europe)"
+    r"|work\s+authorization\s+(?:in|for)\s+(?:the\s+)?(?:us|u\.s\.|usa|united\s+states|uk|canada|eu)"
+    r"|remote\s*[-–(/,]\s*(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|eu|europe|emea|latam)"
+    r"|(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|eu|europe|emea|latam)\s+remote"
+    r"|(?:dallas,\s*tx|austin,\s*tx|seattle,\s*wa|san\s+francisco,\s*ca|new\s+york,\s*ny|boston,\s*ma|chicago,\s*il)"
+    r")\b",
+    re.I,
+)
+GENERIC_REMOTE_RE = re.compile(r"\b(remote|work\s*from\s*home|wfh)\b", re.I)
 
 
-def _is_india_or_remote(remote: bool, location: str, title: str) -> bool:
-    if remote:
+def _is_india_or_remote(
+    remote: bool,
+    location: str,
+    title: str,
+    description: str = "",
+    raw_text: str = "",
+) -> bool:
+    """Return True only if the role is in India or remote-eligible from India/worldwide."""
+    loc = location or ""
+    ttl = title or ""
+    loc_title = f"{loc} {ttl}"
+
+    if INDIA_LOC_RE.search(loc_title):
         return True
-    return bool(INDIA_OR_REMOTE_RE.search(f"{location or ''} {title or ''}"))
+    if WORLDWIDE_REMOTE_RE.search(loc_title) and not RESTRICTED_REMOTE_TEXT_RE.search(f"{ttl} {description or ''} {raw_text or ''}"):
+        return True
+
+    # Reject explicit non-India regional locations (e.g. "Remote - US", "Europe", "EMEA")
+    if NON_INDIA_LOCATION_RE.search(loc) and not WORLDWIDE_REMOTE_RE.search(loc):
+        return False
+
+    # Reject remote roles whose title/description restricts eligibility to US/EU/etc.
+    if RESTRICTED_REMOTE_TEXT_RE.search(f"{ttl} {description or ''} {raw_text or ''}"):
+        return False
+
+    return bool(remote or GENERIC_REMOTE_RE.search(loc_title))
 
 
 CURRENTLY_ENROLLED_RE = re.compile(
@@ -173,10 +221,17 @@ def run_collector(
         for item in normalized:
             if transport is None and _is_blocked_aggregator(item.url, item.company):
                 continue
-            if transport is None and not _is_india_or_remote(item.remote, item.location, item.title):
+            if transport is None and not _is_india_or_remote(
+                item.remote, item.location, item.title, item.description, item.raw_text
+            ):
                 continue
             if transport is None and _is_student_only(item.title, item.description, item.raw_text):
                 continue
+            if transport is None:
+                from ..collectors.careers import HIGH_YOE_RE
+
+                if HIGH_YOE_RE.search(f"{item.title or ''} {item.description or ''}"):
+                    continue
             if cutoff is not None and item.posted_at is not None:
                 posted = (
                     item.posted_at

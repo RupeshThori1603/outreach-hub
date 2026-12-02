@@ -186,3 +186,79 @@ def test_devto_parses_jobs_listings(tmp_path):
 def test_devto_handles_empty_board(tmp_path):
     ctx = ctx_for("devto", {"dev.to/api/listings": (200, [])}, tmp_path)
     assert get_collector("devto").fetch(ctx) == []
+
+
+# --- LinkedIn & Naukri (Search-Dork) ----------------------------------------
+def test_linkedin_collects_jobs_and_hiring_posts(tmp_path, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "serper_api_key", "test-serper-key")
+    payload = {
+        "organic": [
+            {
+                "title": "Software Engineer - Razorpay | LinkedIn",
+                "link": "https://www.linkedin.com/jobs/view/software-engineer-at-razorpay-12345",
+                "snippet": "Bengaluru, India. Full stack TypeScript and Node.js role for 0-2 years.",
+            },
+            {
+                "title": "Acme Corp hiring Full Stack Developer in India | LinkedIn",
+                "link": "https://www.linkedin.com/posts/acme-corp_hiring-angular-activity-999",
+                "snippet": "We are hiring a Full Stack Developer (Angular, .NET) in Pune. DM me your resume!",
+            },
+            {
+                "title": "Senior Staff Engineer - BigCo | LinkedIn",
+                "link": "https://www.linkedin.com/jobs/view/senior-staff-999",
+                "snippet": "Bengaluru, India. 8+ years experience.",
+            },
+            {
+                "title": "Weekend thoughts on coffee | LinkedIn",
+                "link": "https://www.linkedin.com/posts/someone_coffee-activity-111",
+                "snippet": "Enjoying my weekend in India!",
+            },
+        ]
+    }
+    ctx = ctx_for(
+        "linkedin",
+        {"google.serper.dev/search": (200, payload)},
+        tmp_path,
+        queries=['site:linkedin.com/jobs/view "Software Engineer" "India"'],
+        pages=1,
+    )
+    leads = get_collector("linkedin").fetch(ctx)
+    assert len(leads) == 2
+    assert leads[0].source == "linkedin"
+    assert leads[0].company == "Razorpay"
+    assert leads[1].company == "Acme Corp"
+
+
+def test_naukri_collects_matching_listings(tmp_path, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "serper_api_key", "test-serper-key")
+    payload = {
+        "organic": [
+            {
+                "title": "Full Stack Developer - Empower Tech - Bengaluru | Naukri.com",
+                "link": "https://www.naukri.com/job-listings-full-stack-developer-empower-tech-bengaluru-0-to-2-years-123",
+                "snippet": "Skills: Angular, C#, .NET, SQL Server. 0-2 years experience in Bengaluru.",
+            },
+            {
+                "title": "Lead Architect - BigBank - Mumbai | Naukri.com",
+                "link": "https://www.naukri.com/job-listings-lead-architect-bigbank-456",
+                "snippet": "10+ years experience required.",
+            },
+        ]
+    }
+    ctx = ctx_for(
+        "naukri",
+        {"google.serper.dev/search": (200, payload)},
+        tmp_path,
+        queries=['site:naukri.com/job-listings "Full Stack" "0-2"'],
+        pages=1,
+    )
+    leads = get_collector("naukri").fetch(ctx)
+    assert len(leads) == 1
+    assert leads[0].source == "naukri"
+    assert leads[0].company == "Empower Tech"
+    assert leads[0].location == "Bengaluru"
+

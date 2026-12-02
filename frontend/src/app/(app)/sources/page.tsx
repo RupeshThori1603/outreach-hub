@@ -64,6 +64,7 @@ export default function SourcesPage() {
   const [sources, setSources] = React.useState<Source[] | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [runningKey, setRunningKey] = React.useState<string | null>(null);
+  const [runningAll, setRunningAll] = React.useState(false);
   const [editSource, setEditSource] = React.useState<Source | null>(null);
   const [historySource, setHistorySource] = React.useState<Source | null>(null);
   const [runs, setRuns] = React.useState<SourceRun[] | null>(null);
@@ -124,6 +125,32 @@ export default function SourcesPage() {
     }
   }
 
+  async function handleRunAll() {
+    setRunningAll(true);
+    setFeedback(null);
+    try {
+      const res = await api<{
+        sources_run: number;
+        found: number;
+        new: number;
+        duplicates: number;
+        suppressed: number;
+        errors: number;
+      }>("/api/sources/run-all", { method: "POST" });
+      const errNote = res.errors > 0 ? ` (${res.errors} failed)` : "";
+      setFeedback(
+        `Run all complete across ${res.sources_run} active sources: Found ${res.found} leads (${res.new} new, ${res.duplicates} duplicates)${errNote}.`
+      );
+      loadSources();
+    } catch (err) {
+      setFeedback(
+        `Run all failed: ${err instanceof ApiError ? err.message : "Error"}`
+      );
+    } finally {
+      setRunningAll(false);
+    }
+  }
+
   async function openHistory(src: Source) {
     setHistorySource(src);
     setRuns(null);
@@ -172,7 +199,22 @@ export default function SourcesPage() {
           <Badge variant="outline" className="px-3 py-1 text-sm font-medium">
             {enabledCount} of {totalCount} active
           </Badge>
-          <Button variant="outline" size="sm" onClick={loadSources} disabled={loading}>
+          <Button
+            size="sm"
+            onClick={handleRunAll}
+            disabled={runningAll || runningKey !== null || enabledCount === 0 || loading}
+          >
+            {runningAll ? (
+              <>
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Running all…
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5" /> Run all
+              </>
+            )}
+          </Button>
+          <Button variant="outline" size="sm" onClick={loadSources} disabled={loading || runningAll}>
             <RefreshCw className={loading ? "animate-spin" : ""} /> Refresh
           </Button>
         </div>
@@ -375,7 +417,7 @@ export default function SourcesPage() {
                     <Button
                       size="sm"
                       onClick={() => handleRunNow(src)}
-                      disabled={isRunning || !src.enabled}
+                      disabled={isRunning || runningAll || !src.enabled}
                     >
                       {isRunning ? (
                         <>

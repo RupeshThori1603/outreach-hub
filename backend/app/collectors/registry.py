@@ -9,7 +9,9 @@ from .github import GitHubCollector
 from .himalayas import HimalayasCollector
 from .hn import HNThreadsCollector
 from .jobicy import JobicyCollector
+from .linkedin import LinkedInSearchCollector
 from .lobsters import LobstersCollector
+from .naukri import NaukriSearchCollector
 from .reddit import RedditCollector
 from .remotive import RemotiveCollector
 from .remoteok import RemoteOKCollector
@@ -40,6 +42,8 @@ EXTRA_COLLECTORS: list[type[BaseCollector]] = [
     RedditCollector,
     LobstersCollector,
     DevToCollector,
+    LinkedInSearchCollector,
+    NaukriSearchCollector,
 ]
 
 

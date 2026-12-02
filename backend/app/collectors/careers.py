@@ -14,24 +14,73 @@ INDIA_LOC_RE = re.compile(
     r"mumbai|chennai|kolkata|ahmedabad)\b",
     re.I,
 )
+WORLDWIDE_REMOTE_RE = re.compile(
+    r"\b(worldwide|anywhere|work\s*from\s*anywhere|wfa|global|fully\s*distributed)\b",
+    re.I,
+)
+NON_INDIA_LOCATION_RE = re.compile(
+    r"\b(us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|united\s+kingdom|"
+    r"eu|europe|emea|latam|south\s+america|germany|france|spain|netherlands|"
+    r"australia|new\s+zealand|brazil|mexico|singapore|ireland|poland|sweden|"
+    r"switzerland|pst|est|cst|mst|cet)\b",
+    re.I,
+)
+RESTRICTED_REMOTE_TEXT_RE = re.compile(
+    r"\b(?:"
+    r"(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|united\s+kingdom|eu|europe|emea|latam|australia)\s+"
+    r"(?:only|residents?\s+only|citizens?\s+only|based\s+only)"
+    r"|must\s+(?:be\s+)?(?:located|reside|live|based)\s+in\s+(?:the\s+)?"
+    r"(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|europe|eu|emea|latam|australia)"
+    r"|authorized\s+to\s+work\s+in\s+(?:the\s+)?(?:us|u\.s\.|usa|united\s+states|uk|canada|eu|europe)"
+    r"|work\s+authorization\s+(?:in|for)\s+(?:the\s+)?(?:us|u\.s\.|usa|united\s+states|uk|canada|eu)"
+    r"|remote\s*[-–(/,]\s*(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|eu|europe|emea|latam)"
+    r"|(?:us|u\.s\.|usa|united\s+states|north\s+america|canada|uk|eu|europe|emea|latam)\s+remote"
+    r"|(?:dallas,\s*tx|austin,\s*tx|seattle,\s*wa|san\s+francisco,\s*ca|new\s+york,\s*ny|boston,\s*ma|chicago,\s*il)"
+    r")\b",
+    re.I,
+)
 SDE_ROLE_RE = re.compile(
-    r"\b(sde|swe|mts|member\s+of\s+technical\s+staff|software\s+(?:development\s+)?(?:dev|engineer|developer)|"
+    r"\b(sde|swe|mts|sre|member\s+(?:of\s+)?technical(?:\s+staff)?|"
+    r"(?:associate|junior|trainee|graduate|entry[\s-]?level)\s+(?:software\s+)?(?:dev|developer|engineer|programmer|trainee)|"
+    r"software\s+(?:development\s+)?(?:dev|engineer|developer|trainee)|"
+    r"graduate\s+(?:engineer\s+)?trainee|"
     r"backend|back-end|back\s+end|full\s*stack|fullstack|full-stack|frontend|front-end|"
-    r"web\s+developer|application\s+(?:developer|engineer)|solutions\s+engineer|"
-    r"systems\s+engineer|platform\s+engineer|api\s+engineer|associate\s+engineer|"
-    r"graduate\s+engineer|engineer\s*[1i]|developer)\b",
+    r"web\s+(?:developer|engineer)|ui\s+engineer|product\s+engineer|founding\s+engineer|"
+    r"application\s+(?:developer|engineer)|solutions\s+engineer|"
+    r"systems\s+engineer|platform\s+engineer|api\s+engineer|cloud\s+engineer|devops\s+engineer|"
+    r"associate\s+engineer|graduate\s+engineer|engineer\s*[1i]|"
+    r"(?:\.net|c#|angular|next\.?js|node\.?js|java|typescript|python|fastapi)\s+(?:developer|engineer)|"
+    r"programmer|developer)\b",
     re.I,
 )
 EXCLUDE_TITLE_RE = re.compile(
     r"\b(senior|sr\.?|staff|principal|lead|architect|director|head\s+of|vp|manager|"
-    r"iii|iv|l5|l6|account|sales|recruiter|marketing|support|specialist|analyst|"
+    r"intermediate|mid[\s-]?level|ii|iii|iv|l[4-9]|level\s*[2-9]|"
+    r"(?:sde|swe|engineer|developer)\s*[-–]?\s*(?:ii|iii|iv|v|[2-9])|"
+    r"account|sales|recruiter|marketing|support|specialist|analyst|"
     r"designer|moderator|moderation|economist|researcher|qa|sdet|test)\b",
     re.I,
 )
 HIGH_YOE_RE = re.compile(
-    r"\b([3-9]|\d{2,})\+?\s*(?:-\s*\d+)?\s*(?:years?|yrs?)(?:\s+of)?(?:\s+experience|\s+exp)?\b",
+    r"(?:"
+    r"\b([3-9]|\d{2,})\+?\s*(?:-\s*\d+)?\s*(?:years?|yrs?)"
+    r"|\b2\+\s*(?:years?|yrs?)"
+    r"|\b2\s*[-–]\s*[3-9]\s*(?:years?|yrs?)"
+    r"|\b(?:minimum|at\s+least|min\.?)\s+2\+?\s*(?:years?|yrs?)"
+    r")(?:\s+of)?(?:\s+(?:experience|exp))?\b",
     re.I,
 )
+
+
+ENTERPRISE_SEARCH_COMPANIES = [
+    "paypal", "goldman-sachs", "jpmorgan", "morgan-stanley", "ericsson",
+    "cisco", "nvidia", "qualcomm", "nutanix", "booking", "airtel",
+    "walmart", "intel", "amd", "dell", "broadcom", "adobe", "intuit",
+    "autodesk", "workday", "salesforce", "mastercard", "american-express",
+    "barclays", "wells-fargo", "expedia", "zoom", "slack", "box", "udemy",
+    "crowdstrike", "anduril", "oracle", "visa", "sap", "ibm",
+    "deutsche-bank", "siemens", "honeywell",
+]
 
 
 class CompanyCareersCollector(BaseCollector):
@@ -64,9 +113,10 @@ class CompanyCareersCollector(BaseCollector):
             "udaan", "moglix", "infra-market", "zetwerk", "delhivery", "shiprocket", "porter", "blackbuck",
             "browserbase", "vapi", "livekit", "deepgram", "assemblyai", "temporal", "inngest", "trigger",
             "clerk", "workos", "stytch", "auth0", "okta", "snyk", "wiz", "crowdstrike",
-            "palantir", "anduril", "verkada", "samsara", "flexport", "airbnb", "lyft", "doordash",
+            "palantir", "verkada", "samsara", "flexport", "airbnb", "lyft", "doordash",
             "instacart", "roblox", "unity", "epicgames", "spotify", "pinterest", "reddit", "snap",
-            "duolingo", "coursera", "udemy", "khanacademy", "dropbox", "box", "zoom", "slack",
+            "duolingo", "coursera", "khanacademy", "dropbox",
+            "dream11", "inmobi", "sharechat", "druva", "rubrik", "cohesity",
         ],
         "keywords": [
             "full stack", "fullstack", "angular", "next.js", "nextjs", "typescript", "javascript",
@@ -76,6 +126,7 @@ class CompanyCareersCollector(BaseCollector):
             "0-2 years", "remote", "contract", "part-time", "freelance",
         ],
         "india_only": True,
+        "require_keywords": False,
         "max_age_days": 30,
         "min_interval_seconds": 900,
         "inter_request_pause": 0.1,
@@ -83,18 +134,26 @@ class CompanyCareersCollector(BaseCollector):
     }
 
     def _matches_target(self, title: str, desc: str, loc: str, keywords: list[str], india_only: bool) -> bool:
-        if india_only and not INDIA_LOC_RE.search(f"{loc} {title}"):
-            return False
         if EXCLUDE_TITLE_RE.search(title) or not SDE_ROLE_RE.search(title):
             return False
         if HIGH_YOE_RE.search(f"{title} {desc}"):
             return False
+        if india_only:
+            loc_title = f"{loc} {title}"
+            is_india = bool(INDIA_LOC_RE.search(loc_title))
+            is_worldwide = bool(WORLDWIDE_REMOTE_RE.search(loc_title))
+            if not is_india and not is_worldwide:
+                return False
+            if is_worldwide and not is_india:
+                if NON_INDIA_LOCATION_RE.search(loc) or RESTRICTED_REMOTE_TEXT_RE.search(f"{title} {desc}"):
+                    return False
         haystack = f"{title} {desc} {loc}".lower()
         return not keywords or keyword_hit(haystack, keywords)
 
     def fetch(self, ctx: CollectorContext) -> list[NormalizedLead]:
         companies = [str(c).strip() for c in (ctx.config.get("companies") or []) if str(c).strip()]
-        keywords = [k.lower() for k in (ctx.config.get("keywords") or [])]
+        require_keywords = bool(ctx.config.get("require_keywords", False))
+        keywords = [k.lower() for k in (ctx.config.get("keywords") or [])] if require_keywords else []
         india_only = bool(ctx.config.get("india_only", True))
         leads: list[NormalizedLead] = []
 
