@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Lobsters: hiring</title>
+    <link>https://lobste.rs/t/hiring</link>
+    <atom:link href="https://lobste.rs/t/hiring.rss" rel="self"/>
+    <description>Job postings</description>
+    <pubDate>Tue, 01 Dec 2026 08:00:00 -0600</pubDate>
+    <ttl>120</ttl>
+    <item>
+      <title>Loopstack is hiring a backend engineer (Python, remote)</title>
+      <link>https://loopstack.example/jobs/backend</link>
+      <guid>https://lobste.rs/s/hire1</guid>
+      <pubDate>Tue, 01 Dec 2026 08:00:00 -0600</pubDate>
+      <description>&lt;p&gt;We build internal developer tooling. Python, remote-friendly, 20 hrs/week.&lt;/p&gt;&lt;p&gt;&lt;a href="https://lobste.rs/s/hire1"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>hiring</category>
+    </item>
+    <item>
+      <title>Quiet Studio is hiring an illustrator</title>
+      <link>https://quiet.example/jobs/illustrator</link>
+      <guid>https://lobste.rs/s/hire2</guid>
+      <pubDate>Tue, 01 Dec 2026 07:00:00 -0600</pubDate>
+      <description>&lt;p&gt;Cover art for our podcast, no code.&lt;/p&gt;</description>
+      <category>hiring</category>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Lobsters</title>
+    <link>https://lobste.rs/</link>
+    <description></description>
+    <pubDate>Tue, 01 Dec 2026 06:26:10 -0600</pubDate>
+    <ttl>120</ttl>
+    <item>
+      <title>Advent of Code 2026</title>
+      <link>https://adventofcode.com/2026/</link>
+      <guid>https://lobste.rs/s/ckfcg1</guid>
+      <pubDate>Tue, 01 Dec 2026 04:16:45 -0600</pubDate>
+      <description>&lt;p&gt;Annual programming puzzle event.&lt;/p&gt;</description>
+      <category>event</category>
+      <category>programming</category>
+    </item>
+    <item>
+      <title>Acme Labs is hiring a Python engineer</title>
+      <link>https://acme.example/jobs/python-engineer</link>
+      <guid>https://lobste.rs/s/hot1</guid>
+      <pubDate>Tue, 01 Dec 2026 05:10:00 -0600</pubDate>
+      <description>&lt;p&gt;Small team, Python backend, remote.&lt;/p&gt;</description>
+      <category>hiring</category>
+    </item>
+    <item>
+      <title>A Better UTF-8 Automaton</title>
+      <link>https://orlp.net/blog/utf8-dfa/</link>
+      <guid>https://lobste.rs/s/mcodii</guid>
+      <pubDate>Tue, 01 Dec 2026 10:55:17 -0600</pubDate>
+      <description>&lt;p&gt;A faster UTF-8 validation automaton.&lt;/p&gt;</description>
+      <category>c</category>
+      <category>performance</category>
+    </item>
+  </channel>
+</rss>

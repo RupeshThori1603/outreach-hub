@@ -1,0 +1,35 @@
+{
+  "data": [
+    {
+      "subreddit": "forhire",
+      "title": "[Hiring] (Remote) Senior Python Engineer for RAG app",
+      "selftext": "We're building a support-docs RAG assistant.\n\n**Company:** Loopstack\n\nBudget: $4k, 15 hrs/week.",
+      "permalink": "/r/forhire/comments/1abcxyz/hiring_remote_senior_python_engineer/",
+      "url": "https://www.reddit.com/r/forhire/comments/1abcxyz/hiring_remote_senior_python_engineer/",
+      "created_utc": 1796000000,
+      "link_flair_text": "Hiring",
+      "author": "founder123"
+    },
+    {
+      "subreddit": "forhire",
+      "title": "[Seeking] Available next week - full stack dev",
+      "selftext": "Company: Solo Dev LLC\n\nPython engineer for hire, $60/hr.",
+      "permalink": "/r/forhire/comments/1seek/seeking/",
+      "url": "https://www.reddit.com/r/forhire/comments/1seek/seeking/",
+      "created_utc": 1796000100,
+      "link_flair_text": "Seeking",
+      "author": "dev456"
+    },
+    {
+      "subreddit": "forhire",
+      "title": "[Hiring] Illustrator for podcast cover art",
+      "selftext": "Company: Quiet Studio\n\nNeed cover art, no code involved.",
+      "permalink": "/r/forhire/comments/1art/illustrator/",
+      "url": "https://www.reddit.com/r/forhire/comments/1art/illustrator/",
+      "created_utc": 1796000200,
+      "link_flair_text": "Hiring",
+      "author": "studio789"
+    }
+  ],
+  "metadata": {"total": 3, "seed": 1796000200}
+}

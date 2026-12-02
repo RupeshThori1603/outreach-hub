@@ -4,14 +4,19 @@ from __future__ import annotations
 from .arbeitnow import ArbeitnowCollector
 from .base import BaseCollector, CollectorContext, NormalizedLead, RobotsChecker, strip_html
 from .careers import CompanyCareersCollector
+from .devto import DevToCollector
 from .github import GitHubCollector
 from .himalayas import HimalayasCollector
 from .hn import HNThreadsCollector
 from .jobicy import JobicyCollector
+from .lobsters import LobstersCollector
+from .reddit import RedditCollector
 from .remotive import RemotiveCollector
 from .remoteok import RemoteOKCollector
 from .search_dork import SearchDorkCollector
+from .workingnomads import WorkingNomadsCollector
 from .wwr import WWRCollector
+from .yc import YCCollector
 
 # Step 2 core collectors.
 CORE_COLLECTORS: list[type[BaseCollector]] = [
@@ -29,6 +34,12 @@ EXTRA_COLLECTORS: list[type[BaseCollector]] = [
     ArbeitnowCollector,
     CompanyCareersCollector,
     SearchDorkCollector,
+    # Step 4 additions.
+    WorkingNomadsCollector,
+    YCCollector,
+    RedditCollector,
+    LobstersCollector,
+    DevToCollector,
 ]
 
 

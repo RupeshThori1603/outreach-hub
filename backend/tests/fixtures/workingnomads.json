@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://www.workingnomads.com/job/go/1996233/",
+    "title": "AI Content Reviewer, Video Annotation",
+    "company_name": "iMerit Technology",
+    "category_name": "Data Science",
+    "tags": "data,annotation,python",
+    "pub_date": "2026-11-04T13:35:22-04:00",
+    "description": "<p>We are hiring a <strong>Python</strong> engineer to build annotation tooling for model evaluation.</p>",
+    "location": "Switzerland, Australia, Remote"
+  },
+  {
+    "url": "https://www.workingnomads.com/job/go/1994913/",
+    "title": "Brand Designer",
+    "company_name": "Studio North",
+    "category_name": "Design",
+    "tags": "branding,figma",
+    "pub_date": "2026-11-03T09:00:00-04:00",
+    "description": "<p>Design our brand system end to end.</p>",
+    "location": "Europe"
+  },
+  {
+    "url": "https://www.workingnomads.com/job/go/1996233/",
+    "title": "AI Content Reviewer, Video Annotation",
+    "company_name": "iMerit Technology",
+    "category_name": "Data Science",
+    "tags": "data,annotation,python",
+    "pub_date": "2026-11-04T13:35:22-04:00",
+    "description": "<p>Duplicate row of the first posting - must be deduped by URL.</p>",
+    "location": "Switzerland, Australia, Remote"
+  }
+]
